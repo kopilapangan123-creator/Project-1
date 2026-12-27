@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Data Pelanggan — Supabase Field Manager</title>
+<style>
+  :root {
+    --bg: #f6f7f8;
+    --surface: #ffffff;
+    --muted: #f0f2f4;
+    --line: #e2e5e9;
+    --line-strong: #cbd2d9;
+    --ink: #111827;
+    --ink-2: #4b5563;
+    --ink-3: #6b7280;
+    --brand: #0f6b4e;
+    --brand-hover: #0b553e;
+    --brand-soft: #ecf6f2;
+    --danger: #b42318;
+    --danger-soft: #fef3f2;
+    --warn: #9a5b13;
+    --warn-soft: #fef7ec;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.5; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  header {
+    position: sticky; top: 0; z-index: 30;
+    background: var(--surface); border-bottom: 1px solid var(--line);
+    height: 56px; padding: 0 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .brand { font-weight: 700; font-size: 16px; white-space: nowrap; }
+  nav.top-tabs { display: flex; gap: 20px; height: 100%; align-items: center; }
+  nav.top-tabs button {
+    background: none; border: 0; border-bottom: 2px solid transparent; height: 100%;
+    padding: 0 4px; font-size: 14px; font-weight: 500; color: var(--ink-2);
+    cursor: pointer; white-space: nowrap;
+  }
+  nav.top-tabs button.active { color: var(--brand); border-bottom-color: var(--brand); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line-strong);
+    background: var(--surface); font-size: 13px; font-weight: 500; cursor: pointer;
+    text-decoration: none; white-space: nowrap;
+  }
+  .btn:hover { background: var(--muted); }
+  .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn-primary:hover { background: var(--brand-hover); }
+  .btn-soft { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-hover); }
+  .btn-danger { color: var(--danger); border-color: rgba(180,35,24,.35); }
+  .btn-danger:hover { background: var(--danger-soft); }
+  .btn-sm { min-height: 36px; padding: 0 12px; font-size: 12px; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 88px; }
+  main.wide { max-width: 1280px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 20px; margin-bottom: 20px;
+  }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 16px; margin: 0; }
+  .muted { color: var(--ink-3); font-size: 12px; }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+  .field-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .field label { font-size: 12px; font-weight: 500; color: var(--ink-2); }
+  .field input, .field textarea, .field select, .input {
+    min-height: 44px; width: 100%; padding: 8px 12px;
+    border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); font-size: 14px;
+  }
+  .field textarea { min-height: 82px; resize: vertical; }
+  .field input[readonly] { background: var(--bg); color: var(--ink-2); border-color: var(--line); cursor: not-allowed; }
+  .clear-link { background: none; border: 0; font-size: 11px; color: var(--ink-3); cursor: pointer; padding: 0; }
+  .clear-link:hover { color: var(--danger); }
+  .photo-box {
+    aspect-ratio: 4/3; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); overflow: hidden; display: flex; align-items: center; justify-content: center;
+    font-size: 12px; color: var(--ink-3); margin: 8px 0;
+  }
+  .photo-box img { width: 100%; height: 100%; object-fit: cover; }
+  .list-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 12px 0; border-top: 1px solid var(--line);
+  }
+  .point-box {
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 14px; background: #fafbfc;
+  }
+  .point-box:last-child { margin-bottom: 0; }
+  .bullet-list {
+    list-style: disc; margin: 8px 0 10px; padding-left: 20px;
+  }
+  .bullet-list li {
+    padding: 6px 0; border-bottom: 1px solid var(--line);
+  }
+  .bullet-list li:last-child { border-bottom: 0; }
+  .bullet-row {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+  }
+  .bullet-text {
+    flex: 1; font-size: 13px; line-height: 1.45; word-break: break-word; padding-top: 2px;
+  }
+  .btn-x {
+    background: var(--surface); border: 1px solid rgba(180,35,24,.3); color: var(--danger);
+    border-radius: 6px; width: 30px; height: 30px; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0; font-size: 16px; font-weight: 600;
+  }
+  .btn-x:hover { background: var(--danger-soft); }
+  .point-add-row {
+    display: flex; gap: 8px; align-items: center; margin-top: 8px;
+  }
+  .point-add-row input {
+    flex: 1; min-height: 38px; padding: 6px 10px; font-size: 13px;
+    border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface);
+  }
+  .result-item {
+    width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 10px; padding: 12px 14px; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    margin-top: 10px; transition: border-color .15s, background .15s;
+  }
+  .result-item:hover { border-color: var(--brand); background: var(--brand-soft); }
+  .badge {
+    display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 99px;
+    font-size: 11px; font-weight: 600; background: var(--muted); color: var(--ink-2);
+  }
+  .badge-brand { background: var(--brand-soft); color: var(--brand-hover); }
+  .banner-warn {
+    background: var(--warn-soft); border: 1px solid rgba(154,91,19,.25); color: #78430a;
+    border-radius: 8px; padding: 12px 14px; font-size: 13px; margin-top: 14px;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .dropzone {
+    border: 1px dashed var(--line-strong); border-radius: 10px; background: var(--bg);
+    padding: 36px 20px; text-align: center; cursor: pointer;
+  }
+  .dropzone:hover, .dropzone.drag { border-color: var(--brand); background: var(--brand-soft); }
+  .table-wrap { overflow-x: auto; border-top: 1px solid var(--line); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 700px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--bg); color: var(--ink-2); font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 16px 0; }
+  .stat { background: var(--surface); padding: 14px 16px; }
+  .stat-val { font-family: var(--mono); font-size: 22px; font-weight: 600; margin-top: 2px; }
+  .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .progress > div { height: 100%; background: var(--brand); width: 0%; transition: width .15s; }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 50;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 12px; border: 1px solid var(--line); width: 100%; max-width: 520px; padding: 24px; max-height: 90vh; overflow-y: auto; }
+  #toast {
+    position: fixed; bottom: 76px; right: 16px; left: 16px; z-index: 60;
+    display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+  }
+  .toast-msg {
+    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px;
+    padding: 12px 14px; font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,.1); pointer-events: auto;
+  }
+  .bottom-tabs {
+    display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+    background: var(--surface); border-top: 1px solid var(--line); height: 60px;
+  }
+  .bottom-tabs button {
+    flex: 1; background: none; border: 0; font-size: 12px; font-weight: 500;
+    color: var(--ink-2); cursor: pointer;
+  }
+  .bottom-tabs button.active { color: var(--brand); background: var(--brand-soft); }
+  .hide { display: none !important; }
+  @media (min-width: 641px) {
+    #toast { left: auto; width: 360px; bottom: 20px; }
+  }
+  @media (max-width: 820px) {
+    .grid-2, .grid-3, .grid-4, .stats { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    nav.top-tabs { display: none; }
+    .bottom-tabs { display: flex; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">Data Pelanggan</span>
+  <nav class="top-tabs">
+    <button id="tab-btn-field" class="active" onclick="switchTab('field')">Cek &amp; Update Lapangan</button>
+    <button id="tab-btn-bulk" onclick="switchTab('bulk')">Upload Data Massal</button>
+  </nav>
+  <button class="btn btn-sm" id="conn-btn" onclick="openSettings()">Atur Koneksi</button>
+</header>
+
+<main id="tab-field">
+  <section class="card">
+    <label for="search-kode" style="font-size:14px;font-weight:600">Cari Pelanggan</label>
+    <p class="muted" style="margin:2px 0 10px">Pencarian fleksibel dari tabel <span class="mono">data_pelanggan</span>. Kode pelanggan otomatis dikunci sebagai identitas tunggal.</p>
+    <form class="row" onsubmit="event.preventDefault(); searchCustomer();">
+      <select id="search-by" class="input" style="width:auto;min-width:185px" aria-label="Cari Berdasarkan">
+        <option value="all">Semua Variabel</option>
+        <option value="kode">Kode Pelanggan</option>
+        <option value="nama_toko">Nama Toko</option>
+        <option value="nama_pelanggan">Nama Pelanggan</option>
+        <option value="nomor_wa">Nomor WA</option>
+        <option value="promo_khusus">Promo Khusus</option>
+        <option value="grade_outlet">Grade Outlet</option>
+        <option value="data_kompetitor">Data Kompetitor</option>
+      </select>
+      <input id="search-kode" class="input" style="flex:1;min-width:200px" placeholder="Ketik kata kunci pencarian (misal: PLG-001, Berkah, 0812)..." />
+      <button type="submit" class="btn btn-primary" id="btn-search">Cari</button>
+      <button type="button" class="btn" onclick="clearSearch()">Bersihkan</button>
+    </form>
+    <div id="warn-no-config" class="banner-warn hide">
+      <span>Koneksi Supabase belum diatur. Masukkan Project URL dan Anon Public Key terlebih dahulu.</span>
+      <button class="btn btn-sm" onclick="openSettings()">Atur Koneksi</button>
+    </div>
+  </section>
+
+  <section id="field-empty" class="card" style="text-align:center;padding:42px 20px">
+    <h2>Siap cek data di lapangan</h2>
+    <p class="muted" style="max-width:460px;margin:6px auto 16px">Pilih kriteria pencarian dan ketik kata kunci di atas untuk menampilkan seluruh identitas, poin catatan &amp; transaksi, 3 foto, dan variabel tambahan.</p>
+    <button class="btn" onclick="startNewCustomer('')">+ Tambah Pelanggan Baru</button>
+  </section>
+
+  <section id="field-results" class="card hide">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <div>
+        <h2>Pilih Pelanggan</h2>
+        <p class="muted" id="results-summary"></p>
+      </div>
+    </div>
+    <div id="results-list"></div>
+  </section>
+
+  <section id="field-notfound" class="card hide" style="text-align:center;padding:36px 20px">
+    <h2 id="notfound-title">Data tidak ditemukan</h2>
+    <p class="muted" id="notfound-desc" style="margin:6px auto 16px"></p>
+    <div class="row" style="justify-content:center">
+      <button class="btn btn-primary hide" id="btn-create-notfound" onclick="startNewCustomer(lastSearchedKode)">Buat Pelanggan Baru</button>
+      <button class="btn" id="btn-create-blank" onclick="startNewCustomer('')">+ Tambah Pelanggan Baru</button>
+    </div>
+  </section>
+
+  <div id="field-editor" class="hide">
+    <section class="card">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <div class="muted mono" id="profile-meta"></div>
+          <h1 id="profile-title" style="margin-top:2px"></h1>
+        </div>
+        <div class="row">
+          <button type="button" id="btn-wa-summary" class="btn btn-primary" onclick="sendSummaryToWhatsApp()">📤 Kirim Ringkasan ke WhatsApp</button>
+          <a id="btn-wa" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer">Chat WA</a>
+          <a id="btn-maps" class="btn" href="#" target="_blank" rel="noopener noreferrer">Buka Maps</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Identitas Pelanggan</h2>
+        <p class="muted" style="margin:2px 0 14px">Seluruh kolom selalu muncul meskipun kosong. Kode dikunci huruf kapital tanpa spasi pinggir.</p>
+        <div id="identity-fields"></div>
+      </section>
+      <section class="card">
+        <h2>Catatan &amp; Strategi (Poin-Poin)</h2>
+        <p class="muted" style="margin:2px 0 14px">Kesepakatan transaksi, promo khusus, dan data kompetitor. Poin baru digabung tanpa menghapus poin lama.</p>
+        <div id="notes-fields"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <h2>Data Transaksi (Riwayat Invoice)</h2>
+          <p class="muted mono" id="tx-summary">0 poin transaksi</p>
+        </div>
+      </div>
+      <div id="tx-point-box" style="margin-top:12px"></div>
+    </section>
+
+    <section class="card">
+      <h2>Dokumentasi Foto</h2>
+      <p class="muted" style="margin:2px 0 14px">Kompresi otomatis HTML Canvas: lebar maks 500 px · kualitas 65% JPEG.</p>
+      <div class="grid-3" id="photo-slots"></div>
+    </section>
+
+    <section class="card">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <h2>Variabel Tambahan</h2>
+          <p class="muted" id="dyn-summary">Kolom dinamis (variabel_tambahan)</p>
+        </div>
+        <button class="btn btn-sm btn-soft" onclick="toggleAddDyn()">+ Tambah Variabel Baru</button>
+      </div>
+      <div id="dyn-add-form" class="hide" style="border-top:1px solid var(--line);margin-top:14px;padding-top:14px">
+        <div class="grid-2">
+          <div class="field"><label>Nama Variabel</label><input type="text" id="dyn-new-key" placeholder="Contoh: jadwal_kunjungan" /></div>
+          <div class="field"><label>Nilai</label><input type="text" id="dyn-new-val" placeholder="Isi nilai..." /></div>
+        </div>
+        <div class="row" style="justify-content:flex-end">
+          <button class="btn btn-sm" onclick="toggleAddDyn(false)">Batal</button>
+          <button class="btn btn-sm btn-primary" onclick="addDynamicVar()">Tambahkan</button>
+        </div>
+      </div>
+      <div id="dyn-list" class="grid-2" style="margin-top:14px"></div>
+    </section>
+
+    <section class="card">
+      <div class="row" style="justify-content:space-between">
+        <button class="btn btn-danger" id="btn-delete-customer" onclick="deleteCurrentCustomer()">Hapus Pelanggan</button>
+        <div class="row">
+          <button class="btn" onclick="resetCurrentCustomer()">Reset</button>
+          <button class="btn btn-primary" id="btn-save" onclick="saveCurrentCustomer()">Simpan Perubahan</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<main id="tab-bulk" class="wide hide">
+  <div class="row" style="justify-content:space-between;margin-bottom:16px">
+    <div>
+      <h1>Upload Data Massal (Smart Merge)</h1>
+      <p class="muted">Hanya kode yang ada di CSV yang diperbarui. Kolom kosong di CSV tidak menghapus data lama. Variabel daftar (<span class="mono">|</span>) digabung tanpa menghapus poin lama.</p>
+    </div>
+    <div class="row">
+      <button type="button" class="btn btn-sm btn-soft" onclick="downloadCompleteTemplateCsv()">Download Template CSV Lengkap</button>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="dropzone" id="csv-drop" onclick="document.getElementById('csv-file').click()">
+      <strong id="csv-filename">Klik atau tarik file CSV ke sini</strong>
+      <p class="muted" style="margin:4px 0 0">Mendukung pemisah koma (,) maupun titik koma (;) Excel. Wajib memiliki kolom <span class="mono">kode</span>.</p>
+      <input type="file" id="csv-file" accept=".csv,text/csv,.txt" style="display:none" />
+    </div>
+    <div class="row" style="margin-top:14px;justify-content:space-between">
+      <div class="row">
+        <label class="muted">Pemisah:
+          <select id="csv-delim" class="input" style="width:auto;min-height:36px;font-size:12px" onchange="reAnalyzeCsv()">
+            <option value="auto">Otomatis</option>
+            <option value=";">Titik Koma (;)</option>
+            <option value=",">Koma (,)</option>
+          </select>
+        </label>
+        <label class="muted" style="display:flex;align-items:center;gap:6px">
+          <input type="checkbox" id="opt-dyn" checked onchange="renderBulkPreview()" /> Kolom tak dikenal masuk ke variabel_tambahan
+        </label>
+        <label class="muted" style="display:flex;align-items:center;gap:6px">
+          <input type="checkbox" id="opt-dedup" checked onchange="renderBulkPreview()" /> Cegah duplikat poin identik
+        </label>
+      </div>
+      <button class="btn btn-sm" onclick="resetBulk()">Reset</button>
+    </div>
+    <div id="bulk-error" class="banner-warn hide"></div>
+  </section>
+
+  <div id="bulk-result-area" class="hide">
+    <div class="stats">
+      <div class="stat"><div class="muted">Total Baris</div><div class="stat-val" id="st-total">0</div></div>
+      <div class="stat"><div class="muted">Akan Diperbarui</div><div class="stat-val" style="color:var(--brand)" id="st-update">0</div></div>
+      <div class="stat"><div class="muted">Pelanggan Baru</div><div class="stat-val" id="st-insert">0</div></div>
+      <div class="stat"><div class="muted">Dilewati</div><div class="stat-val" id="st-skip">0</div></div>
+    </div>
+
+    <section class="card" id="bulk-progress-card" style="display:none">
+      <div class="row" style="justify-content:space-between">
+        <strong style="font-size:13px">Mengunggah Smart Merge ke Supabase...</strong>
+        <span class="mono muted" id="bulk-progress-text">0 / 0</span>
+      </div>
+      <div class="progress"><div id="bulk-progress-bar"></div></div>
+    </section>
+
+    <section class="card" style="padding:0;overflow:hidden">
+      <div class="row" style="padding:14px 16px;justify-content:space-between">
+        <span class="muted" id="bulk-preview-info">Pratinjau perubahan Smart Merge</span>
+        <button class="btn btn-primary btn-sm" id="btn-run-merge" onclick="executeSmartMerge()">Jalankan Smart Merge</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Baris</th><th>Kode (Terkunci)</th><th>Aksi</th><th>Kolom Diperbarui</th><th>Poin Ditambahkan</th><th>Data Lama Dipertahankan</th></tr></thead>
+          <tbody id="bulk-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="bottom-tabs">
+  <button id="btab-field" class="active" onclick="switchTab('field')">Cek &amp; Update</button>
+  <button id="btab-bulk" onclick="switchTab('bulk')">Upload Massal</button>
+</div>
+
+<div class="modal-bg" id="settings-modal" onclick="if(event.target===this) closeSettings()">
+  <div class="modal">
+    <div class="row" style="justify-content:space-between;margin-bottom:14px">
+      <h2>Pengaturan Koneksi Supabase</h2>
+      <button class="btn btn-sm" onclick="closeSettings()">Tutup</button>
+    </div>
+    <div class="field">
+      <label for="cfg-url">Project URL</label>
+      <input id="cfg-url" class="mono" placeholder="https://xxxxxxxxxxxx.supabase.co" />
+    </div>
+    <div class="field">
+      <label for="cfg-key">Anon Public Key</label>
+      <textarea id="cfg-key" class="mono" rows="3" placeholder="eyJhbGciOi..."></textarea>
+    </div>
+    <div id="cfg-status" class="muted" style="margin-bottom:12px"></div>
+    <div class="row" style="justify-content:space-between">
+      <button class="btn btn-sm" onclick="testConn()">Uji Koneksi</button>
+      <button class="btn btn-primary btn-sm" onclick="saveConn()">Simpan Koneksi</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const TABLE = 'data_pelanggan';
+const TEXT_COLS = [
+  ['kode', 'Kode Pelanggan', true],
+  ['nama_pelanggan', 'Nama Pelanggan', false],
+  ['nama_toko', 'Nama Toko', false],
+  ['nomor_wa', 'Nomor WA', true],
+  ['alamat_maps', 'Alamat Maps', false],
+  ['grade_outlet', 'Grade Outlet', false],
+];
+const LIST_NOTE_COLS = [
+  ['kesepakatan_transaksi', 'Kesepakatan Transaksi', 'Contoh: Tempo 14 hari'],
+  ['promo_khusus', 'Promo Khusus', 'Contoh: Diskon 5% tiap 20 dus'],
+  ['data_kompetitor', 'Data Kompetitor', 'Contoh: Brand X harga lebih murah'],
+];
+const PHOTO_COLS = [
+  ['foto_outlet', 'Foto Outlet'],
+  ['foto_pemilik', 'Foto Pemilik'],
+  ['foto_display', 'Foto Display'],
+];
+const CSV_TEMPLATE_COLS = [
+  'kode',
+  'nama_pelanggan',
+  'nama_toko',
+  'nomor_wa',
+  'alamat_maps',
+  'transaksi',
+  'kesepakatan_transaksi',
+  'promo_khusus',
+  'data_kompetitor',
+  'grade_outlet'
+];
+const CSV_PLAIN_COLS = [
+  'nama_pelanggan',
+  'nama_toko',
+  'nomor_wa',
+  'alamat_maps',
+  'grade_outlet',
+  'foto_outlet',
+  'foto_pemilik',
+  'foto_display'
+];
+const CSV_TEXT_LIST_COLS = [
+  'kesepakatan_transaksi',
+  'promo_khusus',
+  'data_kompetitor'
+];
+const SEARCHABLE_COLS = [
+  'kode',
+  'nama_toko',
+  'nama_pelanggan',
+  'nomor_wa',
+  'alamat_maps',
+  'kesepakatan_transaksi',
+  'promo_khusus',
+  'data_kompetitor',
+  'grade_outlet'
+];
+const ALIASES = {
+  kode:'kode', kode_pelanggan:'kode', id_pelanggan:'kode', id:'kode',
+  nama_pelanggan:'nama_pelanggan', nama:'nama_pelanggan', pemilik:'nama_pelanggan',
+  nama_toko:'nama_toko', toko:'nama_toko', outlet:'nama_toko',
+  nomor_wa:'nomor_wa', no_wa:'nomor_wa', wa:'nomor_wa', whatsapp:'nomor_wa', no_hp:'nomor_wa',
+  alamat_maps:'alamat_maps', maps:'alamat_maps', link_maps:'alamat_maps', alamat:'alamat_maps',
+  transaksi:'transaksi', riwayat_transaksi:'transaksi', invoice:'transaksi',
+  kesepakatan_transaksi:'kesepakatan_transaksi', kesepakatan:'kesepakatan_transaksi',
+  promo_khusus:'promo_khusus', promo:'promo_khusus',
+  data_kompetitor:'data_kompetitor', kompetitor:'data_kompetitor',
+  grade_outlet:'grade_outlet', grade:'grade_outlet',
+  foto_outlet:'foto_outlet', foto_pemilik:'foto_pemilik', foto_display:'foto_display',
+  variabel_tambahan:'variabel_tambahan'
+};
+
+let currentRecord = null;
+let loadedDbKode = '';
+let snapshotJson = '';
+let isNewRecord = false;
+let lastSearchedKode = '';
+let csvRawText = '';
+let csvParsed = null;
+let bulkExisting = new Map();
+let bulkPlan = [];
+
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast-msg';
+  el.textContent = msg;
+  document.getElementById('toast').appendChild(el);
+  setTimeout(() => el.remove(), 4200);
+}
+function normKode(v) {
+  return String(v == null ? '' : v).trim().toUpperCase();
+}
+function normUrl(u) { return (u || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '').replace(/\/+$/, ''); }
+function getCfg() {
+  return { url: normUrl(localStorage.getItem('supabase_url')), key: (localStorage.getItem('supabase_anon_key') || '').trim() };
+}
+function hasCfg() { const c = getCfg(); return /^https?:\/\//i.test(c.url) && c.key.length > 0; }
+function headers(extra) {
+  const c = getCfg();
+  return Object.assign({ apikey: c.key, Authorization: 'Bearer ' + c.key, 'Content-Type': 'application/json' }, extra || {});
+}
+function updateConnUI() {
+  const ok = hasCfg();
+  document.getElementById('conn-btn').textContent = ok ? 'Koneksi Aktif' : 'Atur Koneksi';
+  document.getElementById('warn-no-config').classList.toggle('hide', ok);
+}
+function openSettings() {
+  const c = getCfg();
+  document.getElementById('cfg-url').value = c.url;
+  document.getElementById('cfg-key').value = c.key;
+  document.getElementById('cfg-status').textContent = '';
+  document.getElementById('settings-modal').classList.add('open');
+}
+function closeSettings() { document.getElementById('settings-modal').classList.remove('open'); }
+function saveConn() {
+  localStorage.setItem('supabase_url', normUrl(document.getElementById('cfg-url').value));
+  localStorage.setItem('supabase_anon_key', document.getElementById('cfg-key').value.trim());
+  updateConnUI();
+  closeSettings();
+  toast('Pengaturan koneksi disimpan ke localStorage.');
+}
+async function testConn() {
+  const url = normUrl(document.getElementById('cfg-url').value);
+  const key = document.getElementById('cfg-key').value.trim();
+  const status = document.getElementById('cfg-status');
+  status.textContent = 'Menguji koneksi...';
+  try {
+    const res = await fetch(url + '/rest/v1/' + TABLE + '?select=kode&limit=1', {
+      headers: { apikey: key, Authorization: 'Bearer ' + key, Prefer: 'count=exact' }
+    });
+    if (!res.ok) { status.textContent = 'Gagal (' + res.status + '): ' + (await res.text()).slice(0, 180); return; }
+    const range = res.headers.get('content-range') || '';
+    const total = range.includes('/') ? range.split('/')[1] : '?';
+    status.textContent = 'Berhasil terhubung! Total data: ' + total + ' pelanggan.';
+  } catch (e) { status.textContent = 'Error jaringan: periksa Project URL.'; }
+}
+function switchTab(tab) {
+  document.getElementById('tab-field').classList.toggle('hide', tab !== 'field');
+  document.getElementById('tab-bulk').classList.toggle('hide', tab !== 'bulk');
+  ['tab-btn-field','btab-field'].forEach(id => document.getElementById(id).classList.toggle('active', tab === 'field'));
+  ['tab-btn-bulk','btab-bulk'].forEach(id => document.getElementById(id).classList.toggle('active', tab === 'bulk'));
+}
+
+function formatTxItem(item) {
+  if (typeof item === 'object' && item !== null) {
+    return [
+      item.no_invoice,
+      item.tanggal,
+      item.nominal ? 'Rp ' + Number(item.nominal).toLocaleString('id-ID') : '',
+      item.catatan
+    ].filter(Boolean).join(' · ');
+  }
+  return String(item == null ? '' : item).trim();
+}
+function splitPipePoints(val) {
+  if (Array.isArray(val)) {
+    return val.map(x => typeof x === 'string' ? x.trim() : formatTxItem(x)).filter(Boolean);
+  }
+  const s = String(val == null ? '' : val).trim();
+  if (!s) return [];
+  if (s.startsWith('[') && s.endsWith(']')) {
+    try {
+      const parsed = JSON.parse(s);
+      if (Array.isArray(parsed)) return parsed.map(x => typeof x === 'string' ? x.trim() : formatTxItem(x)).filter(Boolean);
+    } catch {}
+  }
+  return s.split(/\s*\|\s*|\r?\n/).map(x => x.trim()).filter(Boolean);
+}
+
+function emptyRec(kode) {
+  return {
+    kode: normKode(kode),
+    nama_pelanggan: '',
+    nama_toko: '',
+    nomor_wa: '',
+    alamat_maps: '',
+    transaksi: [],
+    kesepakatan_transaksi: [],
+    promo_khusus: [],
+    data_kompetitor: [],
+    grade_outlet: '',
+    foto_outlet: '',
+    foto_pemilik: '',
+    foto_display: '',
+    variabel_tambahan: {}
+  };
+}
+function normRec(r) {
+  const o = emptyRec(r.kode || '');
+  Object.keys(o).forEach(k => {
+    if (k === 'kode') {
+      o[k] = normKode(r[k]);
+    } else if (k === 'transaksi') {
+      if (Array.isArray(r[k])) o[k] = r[k];
+      else o[k] = splitPipePoints(r[k]);
+    } else if (CSV_TEXT_LIST_COLS.includes(k)) {
+      o[k] = splitPipePoints(r[k]);
+    } else if (k === 'variabel_tambahan') {
+      o[k] = (r[k] && typeof r[k] === 'object' && !Array.isArray(r[k])) ? r[k] : {};
+    } else {
+      o[k] = r[k] == null ? '' : String(r[k]);
+    }
+  });
+  return o;
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function buildIlikePattern(q) {
+  return '%' + q.replace(/[\\%_]/g, '\\$&') + '%';
+}
+
+async function searchCustomer() {
+  if (!hasCfg()) { openSettings(); toast('Atur koneksi Supabase terlebih dahulu.'); return; }
+  const field = document.getElementById('search-by').value;
+  const rawQuery = document.getElementById('search-kode').value.trim();
+  if (!rawQuery) { toast('Masukkan kata kunci pencarian.'); return; }
+
+  const q = field === 'kode' ? normKode(rawQuery) : rawQuery;
+  lastSearchedKode = normKode(rawQuery);
+
+  let queryUrl = getCfg().url + '/rest/v1/' + TABLE + '?select=*&limit=50&order=kode.asc&';
+  if (field === 'all') {
+    const pat = buildIlikePattern(rawQuery).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    const orClause = SEARCHABLE_COLS.map(c => c + '.ilike.' + encodeURIComponent('"' + pat + '"')).join(',');
+    queryUrl += 'or=(' + orClause + ')';
+  } else {
+    const pat = buildIlikePattern(q);
+    queryUrl += field + '=ilike.' + encodeURIComponent(pat);
+  }
+
+  try {
+    const res = await fetch(queryUrl, { headers: headers() });
+    if (!res.ok) throw new Error('Error ' + res.status + ': ' + await res.text());
+    const rows = await res.json();
+
+    if (!rows.length) {
+      currentRecord = null;
+      loadedDbKode = '';
+      document.getElementById('field-empty').classList.add('hide');
+      document.getElementById('field-results').classList.add('hide');
+      document.getElementById('field-editor').classList.add('hide');
+
+      const isKodeSearch = field === 'kode';
+      document.getElementById('notfound-title').textContent = isKodeSearch
+        ? 'Kode "' + lastSearchedKode + '" belum terdaftar'
+        : 'Data dengan kata kunci "' + rawQuery + '" tidak ditemukan';
+      document.getElementById('notfound-desc').textContent = isKodeSearch
+        ? 'Apakah Anda ingin membuat data pelanggan baru dengan kode tersebut?'
+        : 'Coba ubah kriteria pencarian atau tambahkan pelanggan baru.';
+      document.getElementById('btn-create-notfound').classList.toggle('hide', !isKodeSearch);
+      document.getElementById('btn-create-blank').classList.toggle('hide', isKodeSearch);
+      document.getElementById('field-notfound').classList.remove('hide');
+      return;
+    }
+
+    if (rows.length === 1) {
+      loadCustomerRow(rows[0]);
+      toast('Profil ' + currentRecord.kode + ' berhasil dimuat.');
+      return;
+    }
+
+    // Jika lebih dari 1 hasil, tampilkan daftar pilihan ringkas
+    currentRecord = null;
+    loadedDbKode = '';
+    document.getElementById('field-empty').classList.add('hide');
+    document.getElementById('field-notfound').classList.add('hide');
+    document.getElementById('field-editor').classList.add('hide');
+    document.getElementById('results-summary').textContent = 'Ditemukan ' + rows.length + ' pelanggan. Klik salah satu untuk membuka & mengunci profil.';
+    document.getElementById('results-list').innerHTML = rows.map(r => {
+      const kDisp = normKode(r.kode);
+      const toko = r.nama_toko || '—';
+      const nama = r.nama_pelanggan || '—';
+      const grade = r.grade_outlet || '—';
+      return '<button type="button" class="result-item" data-db-kode="' + esc(r.kode) + '" onclick="openProfileByKode(this.dataset.dbKode)">' +
+        '<div>' +
+          '<div class="row" style="gap:8px"><strong class="mono">' + esc(kDisp) + '</strong><span style="font-weight:600">' + esc(toko) + '</span></div>' +
+          '<div class="muted" style="margin-top:2px">Pemilik: ' + esc(nama) + '</div>' +
+        '</div>' +
+        '<span class="badge badge-brand">Grade: ' + esc(grade) + '</span>' +
+      '</button>';
+    }).join('');
+    document.getElementById('field-results').classList.remove('hide');
+  } catch (e) { toast(e.message); }
+}
+
+async function openProfileByKode(dbKode) {
+  if (!hasCfg()) { openSettings(); return; }
+  try {
+    const res = await fetch(getCfg().url + '/rest/v1/' + TABLE + '?kode=eq.' + encodeURIComponent(dbKode) + '&select=*&limit=1', { headers: headers() });
+    if (!res.ok) throw new Error('Error ' + res.status + ': ' + await res.text());
+    const rows = await res.json();
+    if (!rows.length) { toast('Data pelanggan tidak ditemukan.'); return; }
+    loadCustomerRow(rows[0]);
+    toast('Profil ' + currentRecord.kode + ' dikunci & dimuat.');
+  } catch (e) { toast(e.message); }
+}
+
+function loadCustomerRow(row) {
+  loadedDbKode = String(row.kode || '');
+  currentRecord = normRec(row);
+  snapshotJson = JSON.stringify(currentRecord);
+  isNewRecord = false;
+  renderEditor();
+}
+
+function clearSearch() {
+  document.getElementById('search-kode').value = '';
+  currentRecord = null;
+  loadedDbKode = '';
+  document.getElementById('field-editor').classList.add('hide');
+  document.getElementById('field-notfound').classList.add('hide');
+  document.getElementById('field-results').classList.add('hide');
+  document.getElementById('field-empty').classList.remove('hide');
+}
+
+function startNewCustomer(kode) {
+  loadedDbKode = '';
+  currentRecord = emptyRec(normKode(kode));
+  snapshotJson = JSON.stringify(currentRecord);
+  isNewRecord = true;
+  renderEditor();
+}
+
+function waLink(raw) {
+  let d = String(raw || '').replace(/\D/g,'');
+  if (!d) return '';
+  if (d.startsWith('0')) d = '62' + d.slice(1);
+  else if (d.startsWith('8')) d = '62' + d;
+  return d.length >= 8 ? 'https://wa.me/' + d : '';
+}
+function mapsLink(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) return s;
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s);
+}
+
+function formatWaBulletSection(title, items, isTx) {
+  const lines = ['*' + title + '*'];
+  if (!items || !items.length) {
+    lines.push('• -');
+  } else {
+    items.forEach(item => {
+      const txt = isTx ? formatTxItem(item) : String(item == null ? '' : item).trim();
+      if (txt) lines.push('• ' + txt);
+    });
+    if (lines.length === 1) lines.push('• -');
+  }
+  return lines.join('\n');
+}
+
+function sendSummaryToWhatsApp() {
+  if (!currentRecord) {
+    toast('Buka profil pelanggan terlebih dahulu.');
+    return;
+  }
+  const kode = normKode(currentRecord.kode) || '-';
+  const toko = String(currentRecord.nama_toko || '').trim() || '-';
+  const nama = String(currentRecord.nama_pelanggan || '').trim() || '-';
+  const wa = String(currentRecord.nomor_wa || '').trim() || '-';
+  const grade = String(currentRecord.grade_outlet || '').trim() || '-';
+  const rawMaps = String(currentRecord.alamat_maps || '').trim();
+  const linkMaps = rawMaps
+    ? (/^https?:\/\//i.test(rawMaps) ? rawMaps : rawMaps + ' (' + mapsLink(rawMaps) + ')')
+    : '-';
+
+  const message = [
+    '*RINGKASAN DATA PELANGGAN*',
+    '',
+    '*Kode:* ' + kode,
+    '*Nama Toko:* ' + toko,
+    '*Nama Pelanggan:* ' + nama,
+    '*Nomor WA:* ' + wa,
+    '*Grade Outlet:* ' + grade,
+    '*Link Maps:* ' + linkMaps,
+    '',
+    formatWaBulletSection('Promo Khusus:', currentRecord.promo_khusus || [], false),
+    '',
+    formatWaBulletSection('Kesepakatan Transaksi:', currentRecord.kesepakatan_transaksi || [], false),
+    '',
+    formatWaBulletSection('Data Kompetitor:', currentRecord.data_kompetitor || [], false),
+    '',
+    formatWaBulletSection('Riwayat Transaksi:', currentRecord.transaksi || [], true)
+  ].join('\n');
+
+  window.open('https://wa.me/?text=' + encodeURIComponent(message), '_blank', 'noopener,noreferrer');
+}
+
+function renderEditor() {
+  document.getElementById('field-empty').classList.add('hide');
+  document.getElementById('field-notfound').classList.add('hide');
+  document.getElementById('field-results').classList.add('hide');
+  document.getElementById('field-editor').classList.remove('hide');
+
+  document.getElementById('profile-meta').textContent = (currentRecord.kode || 'KODE BARU') + ' · ' + (isNewRecord ? 'Baru (belum disimpan)' : 'Terkunci & Tersimpan di Supabase');
+  document.getElementById('profile-title').textContent = currentRecord.nama_toko || currentRecord.nama_pelanggan || currentRecord.kode || 'Pelanggan Baru';
+
+  const wa = waLink(currentRecord.nomor_wa);
+  const mp = mapsLink(currentRecord.alamat_maps);
+  const waEl = document.getElementById('btn-wa');
+  const mpEl = document.getElementById('btn-maps');
+  waEl.href = wa || '#'; waEl.style.opacity = wa ? '1' : '.45'; waEl.style.pointerEvents = wa ? 'auto' : 'none';
+  mpEl.href = mp || '#'; mpEl.style.opacity = mp ? '1' : '.45'; mpEl.style.pointerEvents = mp ? 'auto' : 'none';
+
+  document.getElementById('btn-delete-customer').classList.toggle('hide', isNewRecord);
+  document.getElementById('btn-save').textContent = isNewRecord ? 'Simpan Pelanggan Baru' : 'Simpan Perubahan';
+
+  document.getElementById('identity-fields').innerHTML = TEXT_COLS.map(([k, lbl, mono]) => {
+    const isKode = k === 'kode';
+    const ro = (isKode && !isNewRecord) ? 'readonly' : '';
+    const extraAttr = isKode && isNewRecord
+      ? ' style="text-transform:uppercase" onblur="this.value=normKode(this.value); setField(\'kode\', this.value)"'
+      : '';
+    return '<div class="field"><div class="field-head"><label>' + lbl + (isKode && !isNewRecord ? ' (Terkunci)' : '') + '</label>' +
+      (ro ? '' : '<button type="button" class="clear-link" onclick="clearField(\'' + k + '\')">Hapus isi</button>') +
+      '</div><input ' + ro + extraAttr + ' class="' + (mono ? 'mono' : '') + '" value="' + esc(currentRecord[k]) + '" oninput="setField(\'' + k + '\', this.value)" placeholder="Kosong" /></div>';
+  }).join('');
+
+  renderNoteBulletLists();
+  renderTransactions();
+  renderPhotos();
+  renderDynamicVars();
+}
+
+function renderPointSectionHtml(fieldKey, label, placeholder, items, isTx) {
+  const listHtml = items.length
+    ? '<ul class="bullet-list">' + items.map((item, idx) => {
+        const text = isTx ? formatTxItem(item) : String(item);
+        return '<li><div class="bullet-row">' +
+          '<span class="bullet-text' + (isTx ? ' mono' : '') + '">' + esc(text) + '</span>' +
+          '<button type="button" class="btn-x" title="Hapus poin" aria-label="Hapus poin" onclick="removePoint(\'' + fieldKey + '\',' + idx + ')">&times;</button>' +
+        '</div></li>';
+      }).join('') + '</ul>'
+    : '<p class="muted" style="margin:8px 0">Belum ada poin tercatat.</p>';
+
+  return '<div class="point-box">' +
+    '<div class="field-head"><label style="font-size:13px;font-weight:600;color:var(--ink)">' + label + '</label>' +
+    '<span class="muted mono">' + items.length + ' poin</span></div>' +
+    listHtml +
+    '<div class="point-add-row">' +
+      '<input type="text" id="input-pt-' + fieldKey + '" placeholder="' + esc(placeholder) + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault(); addPoint(\'' + fieldKey + '\');}" />' +
+      '<button type="button" class="btn btn-sm btn-soft" onclick="addPoint(\'' + fieldKey + '\')">+ Tambah Poin</button>' +
+    '</div>' +
+  '</div>';
+}
+
+function renderNoteBulletLists() {
+  document.getElementById('notes-fields').innerHTML = LIST_NOTE_COLS.map(([k, lbl, ph]) =>
+    renderPointSectionHtml(k, lbl, ph, currentRecord[k] || [], false)
+  ).join('');
+}
+
+function renderTransactions() {
+  const list = currentRecord.transaksi || [];
+  document.getElementById('tx-summary').textContent = list.length + ' poin transaksi tersimpan';
+  document.getElementById('tx-point-box').innerHTML = renderPointSectionHtml(
+    'transaksi',
+    'Daftar Poin Transaksi / Invoice',
+    'Contoh: INV-003 - Rp 1.250.000 (Lunas)',
+    list,
+    true
+  );
+}
+
+function addPoint(fieldKey) {
+  const input = document.getElementById('input-pt-' + fieldKey);
+  if (!input) return;
+  const raw = input.value.trim();
+  if (!raw) { toast('Isi poin baru terlebih dahulu.'); return; }
+  const parts = raw.split(/\s*\|\s*/).map(x => x.trim()).filter(Boolean);
+  if (!parts.length) return;
+  if (!Array.isArray(currentRecord[fieldKey])) currentRecord[fieldKey] = [];
+  parts.forEach(p => currentRecord[fieldKey].push(p));
+  input.value = '';
+  if (fieldKey === 'transaksi') renderTransactions();
+  else renderNoteBulletLists();
+}
+
+function removePoint(fieldKey, index) {
+  if (!Array.isArray(currentRecord[fieldKey])) return;
+  currentRecord[fieldKey].splice(index, 1);
+  if (fieldKey === 'transaksi') renderTransactions();
+  else renderNoteBulletLists();
+}
+
+function setField(k, v) {
+  if (k === 'kode') {
+    currentRecord[k] = v.toUpperCase();
+  } else {
+    currentRecord[k] = v;
+  }
+  if (k === 'nomor_wa') {
+    const wa = waLink(v); const el = document.getElementById('btn-wa');
+    el.href = wa || '#'; el.style.opacity = wa ? '1' : '.45'; el.style.pointerEvents = wa ? 'auto' : 'none';
+  }
+  if (k === 'alamat_maps') {
+    const mp = mapsLink(v); const el = document.getElementById('btn-maps');
+    el.href = mp || '#'; el.style.opacity = mp ? '1' : '.45'; el.style.pointerEvents = mp ? 'auto' : 'none';
+  }
+}
+function clearField(k) { currentRecord[k] = ''; renderEditor(); }
+
+function renderPhotos() {
+  document.getElementById('photo-slots').innerHTML = PHOTO_COLS.map(([k, lbl]) => {
+    const val = currentRecord[k];
+    return '<div><div class="field-head"><strong style="font-size:13px">' + lbl + '</strong><span class="muted">' + (val ? 'Terisi' : 'Kosong') + '</span></div>' +
+      '<div class="photo-box">' + (val ? '<img src="' + val + '" alt="' + lbl + '" />' : 'Belum ada ' + lbl.toLowerCase()) + '</div>' +
+      '<div class="row">' +
+      '<label class="btn btn-sm" style="flex:1">Unggah / Kamera<input type="file" accept="image/*" style="display:none" onchange="handlePhoto(this,\'' + k + '\')" /></label>' +
+      (val ? '<button class="btn btn-sm btn-danger" onclick="clearPhoto(\'' + k + '\')">Hapus</button>' : '') +
+      '</div></div>';
+  }).join('');
+}
+function clearPhoto(k) { currentRecord[k] = ''; renderPhotos(); }
+function handlePhoto(input, key) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.naturalWidth, h = img.naturalHeight;
+      if (w > 500) { h = Math.round(h * 500 / w); w = 500; }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      currentRecord[key] = canvas.toDataURL('image/jpeg', 0.65);
+      renderPhotos();
+      toast('Foto dikompres otomatis (' + w + '×' + h + ' px, kualitas 65%). Klik Simpan.');
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderDynamicVars() {
+  const obj = currentRecord.variabel_tambahan || {};
+  const keys = Object.keys(obj);
+  document.getElementById('dyn-summary').textContent = 'Kolom dinamis (variabel_tambahan) · ' + keys.length + ' kolom';
+  const el = document.getElementById('dyn-list');
+  if (!keys.length) { el.innerHTML = '<p class="muted" style="grid-column:1/-1;text-align:center">Belum ada variabel tambahan.</p>'; return; }
+  el.innerHTML = keys.map(k =>
+    '<div class="field"><div class="field-head"><label>' + esc(k) + '</label>' +
+    '<button type="button" class="clear-link" data-key="' + esc(k) + '" onclick="delDyn(this.dataset.key)">Hapus variabel</button></div>' +
+    '<input data-key="' + esc(k) + '" value="' + esc(obj[k]) + '" oninput="currentRecord.variabel_tambahan[this.dataset.key]=this.value" /></div>'
+  ).join('');
+}
+function toggleAddDyn(force) {
+  const el = document.getElementById('dyn-add-form');
+  el.classList.toggle('hide', force !== undefined ? !force : !el.classList.contains('hide'));
+}
+function addDynamicVar() {
+  const k = document.getElementById('dyn-new-key').value.trim();
+  const v = document.getElementById('dyn-new-val').value;
+  if (!k) { toast('Nama variabel wajib diisi.'); return; }
+  currentRecord.variabel_tambahan[k] = v;
+  document.getElementById('dyn-new-key').value = '';
+  document.getElementById('dyn-new-val').value = '';
+  toggleAddDyn(false);
+  renderDynamicVars();
+}
+function delDyn(k) { delete currentRecord.variabel_tambahan[k]; renderDynamicVars(); }
+function resetCurrentCustomer() { currentRecord = JSON.parse(snapshotJson); renderEditor(); toast('Perubahan direset.'); }
+
+async function saveCurrentCustomer() {
+  if (!hasCfg()) { openSettings(); return; }
+  const kode = normKode(currentRecord.kode);
+  if (!kode) { toast('Kode pelanggan wajib diisi.'); return; }
+  currentRecord.kode = kode;
+
+  const payload = {
+    kode: kode,
+    transaksi: Array.isArray(currentRecord.transaksi) ? currentRecord.transaksi : [],
+    variabel_tambahan: currentRecord.variabel_tambahan || {}
+  };
+  CSV_PLAIN_COLS.forEach(k => {
+    payload[k] = String(currentRecord[k] || '').trim() === '' ? null : currentRecord[k];
+  });
+  CSV_TEXT_LIST_COLS.forEach(k => {
+    const arr = Array.isArray(currentRecord[k]) ? currentRecord[k].map(x => String(x).trim()).filter(Boolean) : [];
+    payload[k] = arr.length ? arr.join(' | ') : null;
+  });
+
+  try {
+    if (isNewRecord) {
+      // Cegah duplikasi kode sebelum insert (case-insensitive check)
+      const chk = await fetch(getCfg().url + '/rest/v1/' + TABLE + '?kode=ilike.' + encodeURIComponent(kode.replace(/[\\%_]/g, '\\$&')) + '&select=kode&limit=1', { headers: headers() });
+      if (chk.ok) {
+        const existing = await chk.json();
+        if (existing.length) {
+          toast('Kode "' + kode + '" sudah terdaftar di Supabase! Gunakan fitur Cari untuk membukanya.');
+          return;
+        }
+      }
+      const res = await fetch(getCfg().url + '/rest/v1/' + TABLE, {
+        method: 'POST',
+        headers: headers({ Prefer: 'return=representation' }),
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('Error ' + res.status + ': ' + await res.text());
+      const rows = await res.json();
+      loadCustomerRow(rows.length ? rows[0] : payload);
+    } else {
+      const targetKey = loadedDbKode || kode;
+      const { kode: _, ...upd } = payload;
+      const res = await fetch(getCfg().url + '/rest/v1/' + TABLE + '?kode=eq.' + encodeURIComponent(targetKey), {
+        method: 'PATCH',
+        headers: headers({ Prefer: 'return=representation' }),
+        body: JSON.stringify(upd)
+      });
+      if (!res.ok) throw new Error('Error ' + res.status + ': ' + await res.text());
+      const rows = await res.json();
+      loadCustomerRow(rows.length ? rows[0] : Object.assign({ kode: targetKey }, upd));
+    }
+    document.getElementById('search-kode').value = currentRecord.kode;
+    toast('Data pelanggan "' + currentRecord.kode + '" berhasil disimpan.');
+  } catch (e) { toast(e.message); }
+}
+
+async function deleteCurrentCustomer() {
+  if (isNewRecord || !currentRecord) return;
+  const targetKey = loadedDbKode || normKode(currentRecord.kode);
+  try {
+    const res = await fetch(getCfg().url + '/rest/v1/' + TABLE + '?kode=eq.' + encodeURIComponent(targetKey), { method:'DELETE', headers: headers() });
+    if (!res.ok) throw new Error('Error ' + res.status + ': ' + await res.text());
+    toast('Pelanggan "' + currentRecord.kode + '" telah dihapus.');
+    clearSearch();
+  } catch (e) { toast(e.message); }
+}
+
+// === CSV Smart Merge ===
+function csvEscapeCell(val) {
+  const s = String(val == null ? '' : val);
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function downloadCompleteTemplateCsv() {
+  const sampleRows = [
+    [
+      'PLG-001',
+      'Budi Santoso',
+      'Toko Berkah',
+      '08123456789',
+      'https://maps.google.com/?q=-6.200000,106.816666',
+      'INV-001 - Rp 1.500.000 | INV-002 - Rp 2.000.000',
+      'Tempo 14 hari | Minimal order 10 dus',
+      'Diskon 5% tiap beli 20 dus | Gratis ongkir area kota',
+      'Brand X harga lebih murah Rp 500 | Brand Y kasih bonus 1 karton',
+      'A'
+    ],
+    [
+      'PLG-002',
+      '',
+      'Warung Sari',
+      '',
+      '',
+      'INV-003 - Rp 750.000',
+      'Bayar tunai di tempat',
+      'Cashback 2% | Display rak depan',
+      '',
+      'B'
+    ]
+  ];
+  const lines = [
+    CSV_TEMPLATE_COLS.map(csvEscapeCell).join(','),
+    ...sampleRows.map(r => r.map(csvEscapeCell).join(','))
+  ];
+  const content = '\uFEFF' + lines.join('\r\n');
+  const url = URL.createObjectURL(new Blob([content], { type:'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'template_pelanggan.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function detectDelim(text) {
+  const first = text.replace(/^\uFEFF/, '').split(/\r?\n/).find(l => l.trim()) || '';
+  let q = false, sc = 0, cm = 0;
+  for (let i = 0; i < first.length; i++) {
+    const c = first[i];
+    if (c === '"') q = !q;
+    else if (!q && c === ';') sc++;
+    else if (!q && c === ',') cm++;
+  }
+  return sc > cm ? ';' : ',';
+}
+function parseCsv(text, delim) {
+  const s = text.replace(/^\uFEFF/, '');
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i], n = s[i+1];
+    if (q) {
+      if (c === '"' && n === '"') { cell += '"'; i++; }
+      else if (c === '"') q = false;
+      else cell += c;
+    } else {
+      if (c === '"') q = true;
+      else if (c === delim) { row.push(cell); cell = ''; }
+      else if (c === '\r' || c === '\n') {
+        if (c === '\r' && n === '\n') i++;
+        row.push(cell); rows.push(row); row = []; cell = '';
+      } else cell += c;
+    }
+  }
+  if (cell.length || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim() !== ''));
+}
+function mapHeader(raw) {
+  const key = raw.trim().toLowerCase().replace(/[\s\-]+/g,'_').replace(/[^a-z0-9_]/g,'');
+  return ALIASES[key] || null;
+}
+document.getElementById('csv-file').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  document.getElementById('csv-filename').textContent = 'File dimuat: ' + f.name;
+  csvRawText = await f.text();
+  await reAnalyzeCsv();
+});
+const drop = document.getElementById('csv-drop');
+drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('drag'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('drag'));
+drop.addEventListener('drop', async (e) => {
+  e.preventDefault(); drop.classList.remove('drag');
+  const f = e.dataTransfer.files[0]; if (!f) return;
+  document.getElementById('csv-filename').textContent = 'File dimuat: ' + f.name;
+  csvRawText = await f.text();
+  await reAnalyzeCsv();
+});
+function resetBulk() {
+  csvRawText = ''; csvParsed = null; bulkExisting = new Map(); bulkPlan = [];
+  document.getElementById('csv-file').value = '';
+  document.getElementById('csv-filename').textContent = 'Klik atau tarik file CSV ke sini';
+  document.getElementById('bulk-result-area').classList.add('hide');
+  document.getElementById('bulk-error').classList.add('hide');
+}
+async function reAnalyzeCsv() {
+  const errEl = document.getElementById('bulk-error');
+  errEl.classList.add('hide');
+  if (!csvRawText) return;
+  const choice = document.getElementById('csv-delim').value;
+  const delim = choice === 'auto' ? detectDelim(csvRawText) : choice;
+  const matrix = parseCsv(csvRawText, delim);
+  if (!matrix.length) { errEl.textContent = 'File CSV kosong.'; errEl.classList.remove('hide'); return; }
+  const headersRaw = matrix[0].map(h => h.replace(/^\uFEFF/,'').trim());
+  if (!headersRaw.some(h => mapHeader(h) === 'kode')) {
+    errEl.textContent = 'Kolom "kode" tidak ditemukan di baris header CSV.'; errEl.classList.remove('hide'); return;
+  }
+  const rows = matrix.slice(1).map(r => {
+    const o = {}; headersRaw.forEach((h, i) => { o[h] = (r[i] || '').trim(); }); return o;
+  });
+  csvParsed = { delim, headersRaw, rows };
+  bulkExisting = new Map();
+  if (hasCfg()) {
+    const kodeCols = headersRaw.filter(h => mapHeader(h) === 'kode');
+    const codes = Array.from(new Set(rows.map(r => normKode(kodeCols.map(c => r[c]).find(Boolean) || '')).filter(Boolean)));
+    try {
+      for (let i = 0; i < codes.length; i += 25) {
+        const chunk = codes.slice(i, i + 25);
+        const orClause = chunk.map(c => {
+          const safe = c.replace(/[\\%_]/g, '\\$&').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+          return 'kode.ilike.' + encodeURIComponent('"' + safe + '"');
+        }).join(',');
+        const res = await fetch(getCfg().url + '/rest/v1/' + TABLE + '?or=(' + orClause + ')&select=*', { headers: headers() });
+        if (!res.ok) throw new Error('Error ' + res.status);
+        (await res.json()).forEach(row => {
+          const rec = normRec(row);
+          rec._dbKode = String(row.kode || rec.kode);
+          bulkExisting.set(rec.kode, rec);
+        });
+      }
+    } catch (e) { errEl.textContent = 'Gagal membaca data pembanding: ' + e.message; errEl.classList.remove('hide'); }
+  }
+  document.getElementById('bulk-result-area').classList.remove('hide');
+  renderBulkPreview();
+}
+function parseTxCell(s) {
+  const t = (s || '').trim(); if (!t) return [];
+  if (t.startsWith('[') || t.startsWith('{')) {
+    try { const p = JSON.parse(t); return Array.isArray(p) ? p : [p]; } catch {}
+  }
+  return t.split(/\s*\|\s*/).map(x => x.trim()).filter(Boolean);
+}
+function txSignature(item) {
+  if (typeof item === 'string') return item.trim().toLowerCase();
+  return JSON.stringify(item).toLowerCase();
+}
+function cloneState(rec) {
+  return rec ? JSON.parse(JSON.stringify(rec)) : null;
+}
+
+function renderBulkPreview() {
+  if (!csvParsed) return;
+  const optDyn = document.getElementById('opt-dyn').checked;
+  const optDedup = document.getElementById('opt-dedup').checked;
+  bulkPlan = [];
+  let up = 0, ins = 0, sk = 0;
+  const kodeCols = csvParsed.headersRaw.filter(h => mapHeader(h) === 'kode');
+
+  // Simulasi state berjalan agar kode ganda di satu file CSV tetap menggabungkan poin tanpa saling menimpa
+  const workingMap = new Map();
+  bulkExisting.forEach((v, k) => workingMap.set(k, cloneState(v)));
+
+  csvParsed.rows.forEach((row, idx) => {
+    const kode = normKode(kodeCols.map(c => row[c]).find(Boolean) || '');
+    if (!kode) {
+      sk++;
+      bulkPlan.push({ row: idx + 2, kode: '', dbKode: '', action: 'skip', cols: [], addedPoints: 0, kept: [], payload: null });
+      return;
+    }
+
+    const ex = workingMap.get(kode) || null;
+    const payload = {};
+    const cols = [];
+    const kept = [];
+    const dyn = {};
+    let incTx = [];
+    const incListText = { kesepakatan_transaksi: [], promo_khusus: [], data_kompetitor: [] };
+
+    csvParsed.headersRaw.forEach(h => {
+      if (!h) return;
+      const target = mapHeader(h);
+      if (target === 'kode') return;
+      const val = (row[h] || '').trim();
+
+      if (target === 'transaksi') {
+        if (val) incTx = incTx.concat(parseTxCell(val));
+      } else if (CSV_TEXT_LIST_COLS.includes(target)) {
+        if (val) incListText[target] = incListText[target].concat(splitPipePoints(val));
+      } else if (target === 'variabel_tambahan') {
+        if (val) {
+          try {
+            const parsedDyn = JSON.parse(val);
+            if (parsedDyn && typeof parsedDyn === 'object' && !Array.isArray(parsedDyn)) Object.assign(dyn, parsedDyn);
+          } catch {}
+        }
+      } else if (target && CSV_PLAIN_COLS.includes(target)) {
+        if (val) {
+          payload[target] = val;
+          if (!cols.includes(target)) cols.push(target);
+        }
+      } else if (optDyn && val) {
+        dyn[h] = val;
+      }
+    });
+
+    if (ex) {
+      CSV_PLAIN_COLS.forEach(col => {
+        if (!payload[col] && ex[col]) kept.push(col);
+      });
+    }
+
+    let addedPoints = 0;
+
+    // 1. Gabung transaksi tanpa menghapus lama
+    if (incTx.length) {
+      const oldTx = ex ? (ex.transaksi || []) : [];
+      const seen = new Set(oldTx.map(txSignature));
+      const app = incTx.filter(x => {
+        const sig = txSignature(x);
+        if (optDedup && seen.has(sig)) return false;
+        seen.add(sig);
+        return true;
+      });
+      if (app.length) {
+        payload.transaksi = oldTx.concat(app);
+        cols.push('transaksi');
+        addedPoints += app.length;
+      }
+    } else if (ex && ex.transaksi.length) {
+      kept.push('transaksi');
+    }
+
+    // 2. Gabung kesepakatan_transaksi, promo_khusus, data_kompetitor (pemisah |) tanpa menghapus lama
+    CSV_TEXT_LIST_COLS.forEach(col => {
+      const oldPts = ex ? (ex[col] || []) : [];
+      const incPts = incListText[col];
+      if (incPts.length) {
+        const seen = new Set(oldPts.map(x => String(x).trim().toLowerCase()));
+        const app = incPts.filter(x => {
+          const sig = String(x).trim().toLowerCase();
+          if (optDedup && seen.has(sig)) return false;
+          seen.add(sig);
+          return true;
+        });
+        if (app.length) {
+          const merged = oldPts.concat(app);
+          payload[col] = merged.join(' | ');
+          cols.push(col);
+          addedPoints += app.length;
+        }
+      } else if (oldPts.length) {
+        kept.push(col);
+      }
+    });
+
+    // 3. Gabung variabel_tambahan
+    if (Object.keys(dyn).length) {
+      payload.variabel_tambahan = Object.assign({}, ex ? ex.variabel_tambahan : {}, dyn);
+      cols.push('variabel_tambahan');
+    }
+
+    if (ex) {
+      if (!cols.length) {
+        sk++;
+        bulkPlan.push({ row: idx + 2, kode, dbKode: ex._dbKode || kode, action: 'skip', cols: [], addedPoints: 0, kept, payload: null });
+      } else {
+        up++;
+        const nextState = cloneState(ex);
+        CSV_PLAIN_COLS.forEach(c => { if (payload[c] !== undefined) nextState[c] = payload[c]; });
+        if (payload.transaksi) nextState.transaksi = payload.transaksi;
+        CSV_TEXT_LIST_COLS.forEach(c => { if (payload[c] !== undefined) nextState[c] = splitPipePoints(payload[c]); });
+        if (payload.variabel_tambahan) nextState.variabel_tambahan = payload.variabel_tambahan;
+        workingMap.set(kode, nextState);
+        bulkPlan.push({ row: idx + 2, kode, dbKode: ex._dbKode || kode, action: 'update', cols, addedPoints, kept, payload });
+      }
+    } else {
+      ins++;
+      payload.kode = kode;
+      if (!payload.transaksi) payload.transaksi = [];
+      if (!payload.variabel_tambahan) payload.variabel_tambahan = {};
+      const newState = normRec(payload);
+      newState._dbKode = kode;
+      workingMap.set(kode, newState);
+      bulkPlan.push({ row: idx + 2, kode, dbKode: kode, action: 'insert', cols, addedPoints, kept: [], payload });
+    }
+  });
+
+  document.getElementById('st-total').textContent = bulkPlan.length;
+  document.getElementById('st-update').textContent = up;
+  document.getElementById('st-insert').textContent = ins;
+  document.getElementById('st-skip').textContent = sk;
+  document.getElementById('bulk-tbody').innerHTML = bulkPlan.slice(0, 150).map(p =>
+    '<tr><td class="mono">' + p.row + '</td><td class="mono"><strong>' + esc(p.kode || '—') + '</strong></td>' +
+    '<td>' + (p.action === 'update' ? 'Perbarui' : p.action === 'insert' ? 'Baru' : 'Dilewati') + '</td>' +
+    '<td class="mono">' + esc(p.cols.join(', ') || '—') + '</td>' +
+    '<td class="mono">' + (p.addedPoints ? '+' + p.addedPoints + ' poin' : '—') + '</td>' +
+    '<td class="mono muted">' + esc(p.kept.join(', ') || '—') + '</td></tr>'
+  ).join('');
+}
+
+async function executeSmartMerge() {
+  if (!hasCfg()) { openSettings(); return; }
+  const tasks = bulkPlan.filter(p => p.action === 'update' || p.action === 'insert');
+  if (!tasks.length) { toast('Tidak ada data yang perlu diubah.'); return; }
+  document.getElementById('bulk-progress-card').style.display = 'block';
+  let done = 0, ok = 0, fail = 0;
+  for (const t of tasks) {
+    try {
+      const res = t.action === 'update'
+        ? await fetch(getCfg().url + '/rest/v1/' + TABLE + '?kode=eq.' + encodeURIComponent(t.dbKode), { method:'PATCH', headers: headers({ Prefer:'return=minimal' }), body: JSON.stringify(t.payload) })
+        : await fetch(getCfg().url + '/rest/v1/' + TABLE, { method:'POST', headers: headers({ Prefer:'return=minimal' }), body: JSON.stringify(t.payload) });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      ok++;
+    } catch { fail++; }
+    done++;
+    document.getElementById('bulk-progress-text').textContent = done + ' / ' + tasks.length;
+    document.getElementById('bulk-progress-bar').style.width = Math.round((done / tasks.length) * 100) + '%';
+  }
+  toast('Smart Merge selesai: ' + ok + ' berhasil, ' + fail + ' gagal.');
+  await reAnalyzeCsv();
+}
+updateConnUI();
+</script>
+</body>
+</html>
